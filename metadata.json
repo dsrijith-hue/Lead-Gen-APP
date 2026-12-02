@@ -1,0 +1,6 @@
+{
+  "name": "LeadGen AI",
+  "description": "Automated B2B Lead Intelligence mobile app for continuous global lead discovery, AI buying signal detection, decision-maker enrichment, Hot/Warm/Cold scoring, and Zoho CRM / Excel export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

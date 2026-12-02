@@ -1,0 +1,344 @@
+{
+  "entities": {
+    "UserWorkspaceConfig": {
+      "title": "UserWorkspaceConfig",
+      "description": "User workspace automation configuration for continuous global lead sync, internet lead sources, n8n/Apollo/Clay/Zoho integrations, and AI detection targets.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address."
+        },
+        "continuousSyncEnabled": {
+          "type": "boolean",
+          "description": "Whether automated continuous sync is active."
+        },
+        "syncIntervalMinutes": {
+          "type": "integer",
+          "description": "Interval in minutes between automated sync cycles (5 to 1440)."
+        },
+        "enabledSources": {
+          "type": "array",
+          "description": "Enabled internet lead sources (LinkedIn, Job Portals, Tender Portals, Company Websites, News, Public RFPs)."
+        },
+        "targetRegions": {
+          "type": "array",
+          "description": "Target geographic regions worldwide for lead discovery."
+        },
+        "targetSignals": {
+          "type": "array",
+          "description": "Target buying signal categories (Cloud Migration, SOC, Cybersecurity, Infrastructure)."
+        },
+        "n8nWebhookUrl": {
+          "type": "string",
+          "description": "Optional n8n workflow webhook URL for live automation triggers."
+        },
+        "apolloClayEndpoint": {
+          "type": "string",
+          "description": "Optional Apollo or Clay enrichment webhook endpoint URL."
+        },
+        "zohoCrmWebhookUrl": {
+          "type": "string",
+          "description": "Optional Zoho CRM Flow or webhook URL for lead push sync."
+        },
+        "lastSyncAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp of last completed sync (FieldValue.serverTimestamp())."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "continuousSyncEnabled",
+        "syncIntervalMinutes",
+        "enabledSources",
+        "targetRegions",
+        "targetSignals",
+        "n8nWebhookUrl",
+        "apolloClayEndpoint",
+        "zohoCrmWebhookUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "A discovered and AI-qualified B2B lead with buying signals, Apollo/Clay decision-maker enrichment, Hot/Warm/Cold scoring, verification status, follow-up tracking, and CRM sync state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Name of the target organization."
+        },
+        "industry": {
+          "type": "string",
+          "description": "Primary industry vertical."
+        },
+        "country": {
+          "type": "string",
+          "description": "Country where the prospect operates."
+        },
+        "region": {
+          "type": "string",
+          "description": "Global region (North America, Europe, APAC, Middle East, LATAM, Africa)."
+        },
+        "companySize": {
+          "type": "string",
+          "description": "Estimated employee headcount or enterprise tier."
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "Company website domain or URL."
+        },
+        "sourcePlatform": {
+          "type": "string",
+          "enum": [
+            "LinkedIn",
+            "Social Media",
+            "Job Portals",
+            "Tender Portals",
+            "Company Websites",
+            "News",
+            "Public RFPs"
+          ],
+          "description": "Internet or social media lead source where the buying signal or support request was detected."
+        },
+        "sourceReference": {
+          "type": "string",
+          "description": "Citation, social post link, RFP ID, job title, or URL reference for the lead."
+        },
+        "signalCategory": {
+          "type": "string",
+          "enum": [
+            "Cloud Migration",
+            "Cloud Modernisation",
+            "Cost Optimisation",
+            "SOC",
+            "Cybersecurity",
+            "Infrastructure",
+            "IT Requirements"
+          ],
+          "description": "Primary cloud, cost optimisation, security, or IT buying signal category."
+        },
+        "buyingSignalSummary": {
+          "type": "string",
+          "description": "Detailed summary of the detected buying requirement."
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "VERIFIED",
+            "INFERRED"
+          ],
+          "description": "Whether the buying requirement is Verified (explicit RFP/posting) or Inferred (AI-detected hiring/tech signals)."
+        },
+        "verificationEvidence": {
+          "type": "string",
+          "description": "Supporting evidence explaining Verified vs Inferred classification."
+        },
+        "scoreTier": {
+          "type": "string",
+          "enum": [
+            "HOT",
+            "WARM",
+            "COLD"
+          ],
+          "description": "AI lead temperature tier."
+        },
+        "scoreNumeric": {
+          "type": "integer",
+          "description": "Numeric AI intent score from 0 to 100."
+        },
+        "decisionMakerName": {
+          "type": "string",
+          "description": "Enriched decision-maker full name."
+        },
+        "decisionMakerTitle": {
+          "type": "string",
+          "description": "Decision-maker role or title (e.g., CISO, VP Cloud Engineering)."
+        },
+        "decisionMakerEmail": {
+          "type": "string",
+          "description": "Work email contact for outreach."
+        },
+        "decisionMakerPhone": {
+          "type": "string",
+          "description": "Business phone or direct dial."
+        },
+        "decisionMakerLinkedIn": {
+          "type": "string",
+          "description": "LinkedIn profile reference or handle."
+        },
+        "followUpStatus": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "CONTACTED",
+            "QUALIFIED",
+            "DISMISSED"
+          ],
+          "description": "Sales follow-up action status."
+        },
+        "followUpNote": {
+          "type": "string",
+          "description": "Next sales action or rep notes."
+        },
+        "crmSyncStatus": {
+          "type": "string",
+          "enum": [
+            "NOT_SYNCED",
+            "SYNCED",
+            "FAILED"
+          ],
+          "description": "Zoho CRM / external pipeline synchronization state."
+        },
+        "estimatedDealValue": {
+          "type": "string",
+          "description": "Estimated opportunity size (e.g., $120K - $250K)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "companyName",
+        "industry",
+        "country",
+        "region",
+        "companySize",
+        "websiteUrl",
+        "sourcePlatform",
+        "sourceReference",
+        "signalCategory",
+        "buyingSignalSummary",
+        "verificationStatus",
+        "verificationEvidence",
+        "scoreTier",
+        "scoreNumeric",
+        "decisionMakerName",
+        "decisionMakerTitle",
+        "decisionMakerEmail",
+        "decisionMakerPhone",
+        "decisionMakerLinkedIn",
+        "followUpStatus",
+        "followUpNote",
+        "crmSyncStatus",
+        "estimatedDealValue",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncRun": {
+      "title": "SyncRun",
+      "description": "Immutable audit record of an automated or manual global lead sync pipeline execution.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "triggerType": {
+          "type": "string",
+          "enum": [
+            "MANUAL",
+            "AUTO_SYNC",
+            "WEBHOOK",
+            "ANALYZER"
+          ],
+          "description": "How this pipeline run was initiated."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETED",
+            "FAILED"
+          ],
+          "description": "Outcome of the sync run."
+        },
+        "sourcesScanned": {
+          "type": "array",
+          "description": "List of internet sources scanned during this run."
+        },
+        "leadsDiscovered": {
+          "type": "integer",
+          "description": "Total new leads added during this run."
+        },
+        "hotLeadsFound": {
+          "type": "integer",
+          "description": "Number of HOT leads identified during this run."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Human-readable execution summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "triggerType",
+        "status",
+        "sourcesScanned",
+        "leadsDiscovered",
+        "hotLeadsFound",
+        "summary",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserWorkspaceConfig"
+      },
+      "description": "Per-user workspace automation settings, source toggles, webhook URLs, and sync state."
+    },
+    "/users/{userId}/leads/{leadId}": {
+      "schema": {
+        "$ref": "#/entities/Lead"
+      },
+      "description": "Per-user B2B leads discovered, enriched, scored, and tracked for follow-up and CRM sync."
+    },
+    "/users/{userId}/syncRuns/{runId}": {
+      "schema": {
+        "$ref": "#/entities/SyncRun"
+      },
+      "description": "Per-user immutable audit log of pipeline sync runs."
+    }
+  }
+}

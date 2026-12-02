@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBoundedStringList(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidUserWorkspaceConfig(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() <= 120 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.continuousSyncEnabled is bool &&
+             data.syncIntervalMinutes is int && data.syncIntervalMinutes >= 5 && data.syncIntervalMinutes <= 1440 &&
+             isBoundedStringList(data.enabledSources, 10) &&
+             isBoundedStringList(data.targetRegions, 10) &&
+             isBoundedStringList(data.targetSignals, 10) &&
+             data.n8nWebhookUrl is string && data.n8nWebhookUrl.size() <= 500 &&
+             data.apolloClayEndpoint is string && data.apolloClayEndpoint.size() <= 500 &&
+             data.zohoCrmWebhookUrl is string && data.zohoCrmWebhookUrl.size() <= 500 &&
+             (!('lastSyncAt' in data) || (data.lastSyncAt is timestamp && data.lastSyncAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSourcePlatform(val) {
+      return val in ['LinkedIn', 'Social Media', 'Job Portals', 'Tender Portals', 'Company Websites', 'News', 'Public RFPs'];
+    }
+
+    function isValidSignalCategory(val) {
+      return val in ['Cloud Migration', 'Cloud Modernisation', 'Cost Optimisation', 'SOC', 'Cybersecurity', 'Infrastructure', 'IT Requirements'];
+    }
+
+    function isValidVerificationStatus(val) {
+      return val in ['VERIFIED', 'INFERRED'];
+    }
+
+    function isValidScoreTier(val) {
+      return val in ['HOT', 'WARM', 'COLD'];
+    }
+
+    function isValidFollowUpStatus(val) {
+      return val in ['PENDING', 'CONTACTED', 'QUALIFIED', 'DISMISSED'];
+    }
+
+    function isValidCrmSyncStatus(val) {
+      return val in ['NOT_SYNCED', 'SYNCED', 'FAILED'];
+    }
+
+    function isValidLead(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 160 &&
+             data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 100 &&
+             data.country is string && data.country.size() >= 1 && data.country.size() <= 80 &&
+             data.region is string && data.region.size() >= 1 && data.region.size() <= 80 &&
+             data.companySize is string && data.companySize.size() <= 80 &&
+             data.websiteUrl is string && data.websiteUrl.size() <= 300 &&
+             data.sourcePlatform is string && isValidSourcePlatform(data.sourcePlatform) &&
+             data.sourceReference is string && data.sourceReference.size() <= 500 &&
+             data.signalCategory is string && isValidSignalCategory(data.signalCategory) &&
+             data.buyingSignalSummary is string && data.buyingSignalSummary.size() >= 1 && data.buyingSignalSummary.size() <= 600 &&
+             data.verificationStatus is string && isValidVerificationStatus(data.verificationStatus) &&
+             data.verificationEvidence is string && data.verificationEvidence.size() <= 500 &&
+             data.scoreTier is string && isValidScoreTier(data.scoreTier) &&
+             data.scoreNumeric is int && data.scoreNumeric >= 0 && data.scoreNumeric <= 100 &&
+             data.decisionMakerName is string && data.decisionMakerName.size() <= 120 &&
+             data.decisionMakerTitle is string && data.decisionMakerTitle.size() <= 120 &&
+             data.decisionMakerEmail is string && data.decisionMakerEmail.size() <= 200 &&
+             data.decisionMakerPhone is string && data.decisionMakerPhone.size() <= 60 &&
+             data.decisionMakerLinkedIn is string && data.decisionMakerLinkedIn.size() <= 300 &&
+             data.followUpStatus is string && isValidFollowUpStatus(data.followUpStatus) &&
+             data.followUpNote is string && data.followUpNote.size() <= 600 &&
+             data.crmSyncStatus is string && isValidCrmSyncStatus(data.crmSyncStatus) &&
+             data.estimatedDealValue is string && data.estimatedDealValue.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSyncRun(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.triggerType is string && data.triggerType in ['MANUAL', 'AUTO_SYNC', 'WEBHOOK', 'ANALYZER'] &&
+             data.status is string && data.status in ['COMPLETED', 'FAILED'] &&
+             isBoundedStringList(data.sourcesScanned, 10) &&
+             data.leadsDiscovered is int && data.leadsDiscovered >= 0 && data.leadsDiscovered <= 500 &&
+             data.hotLeadsFound is int && data.hotLeadsFound >= 0 && data.hotLeadsFound <= 500 &&
+             data.summary is string && data.summary.size() <= 400 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // Per-user workspace config (contains user PII email -> strictly owner only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'continuousSyncEnabled',
+                         'syncIntervalMinutes', 'enabledSources', 'targetRegions',
+                         'targetSignals', 'n8nWebhookUrl', 'apolloClayEndpoint',
+                         'zohoCrmWebhookUrl', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'continuousSyncEnabled',
+                         'syncIntervalMinutes', 'enabledSources', 'targetRegions',
+                         'targetSignals', 'n8nWebhookUrl', 'apolloClayEndpoint',
+                         'zohoCrmWebhookUrl', 'lastSyncAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserWorkspaceConfig(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserWorkspaceConfig(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Update pipeline settings & integration endpoints
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'continuousSyncEnabled', 'syncIntervalMinutes',
+                           'enabledSources', 'targetRegions', 'targetSignals',
+                           'n8nWebhookUrl', 'apolloClayEndpoint', 'zohoCrmWebhookUrl', 'updatedAt'
+                         ]) ||
+                         // Action 2: Record completed sync timestamp
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lastSyncAt', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Per-user leads subcollection (contains decision-maker contact PII -> strictly owner only)
+      match /leads/{leadId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(leadId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(leadId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'companyName', 'industry', 'country', 'region',
+                           'companySize', 'websiteUrl', 'sourcePlatform', 'sourceReference',
+                           'signalCategory', 'buyingSignalSummary', 'verificationStatus',
+                           'verificationEvidence', 'scoreTier', 'scoreNumeric',
+                           'decisionMakerName', 'decisionMakerTitle', 'decisionMakerEmail',
+                           'decisionMakerPhone', 'decisionMakerLinkedIn', 'followUpStatus',
+                           'followUpNote', 'crmSyncStatus', 'estimatedDealValue',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'companyName', 'industry', 'country', 'region',
+                           'companySize', 'websiteUrl', 'sourcePlatform', 'sourceReference',
+                           'signalCategory', 'buyingSignalSummary', 'verificationStatus',
+                           'verificationEvidence', 'scoreTier', 'scoreNumeric',
+                           'decisionMakerName', 'decisionMakerTitle', 'decisionMakerEmail',
+                           'decisionMakerPhone', 'decisionMakerLinkedIn', 'followUpStatus',
+                           'followUpNote', 'crmSyncStatus', 'estimatedDealValue',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLead(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(leadId) &&
+                         isValidLead(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action 1: Update sales follow-up status and note
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'followUpStatus', 'followUpNote', 'updatedAt'
+                           ]) ||
+                           // Action 2: Update Zoho CRM sync state
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'crmSyncStatus', 'updatedAt'
+                           ]) ||
+                           // Action 3: Re-score, verify, or enrich decision-maker/signal details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'scoreTier', 'scoreNumeric', 'verificationStatus', 'verificationEvidence',
+                             'signalCategory', 'buyingSignalSummary', 'decisionMakerName',
+                             'decisionMakerTitle', 'decisionMakerEmail', 'decisionMakerPhone',
+                             'decisionMakerLinkedIn', 'estimatedDealValue', 'followUpStatus',
+                             'followUpNote', 'crmSyncStatus', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(leadId);
+      }
+
+      // Per-user immutable pipeline sync audit runs
+      match /syncRuns/{runId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(runId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(runId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'triggerType', 'status', 'sourcesScanned',
+                           'leadsDiscovered', 'hotLeadsFound', 'summary', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'triggerType', 'status', 'sourcesScanned',
+                           'leadsDiscovered', 'hotLeadsFound', 'summary', 'createdAt'
+                         ]) &&
+                         isValidSyncRun(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(runId);
+      }
+    }
+  }
+}
